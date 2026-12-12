@@ -1,0 +1,37 @@
+backend:
+  name: github
+  repo: zensai3805/iwakero-web
+  branch: master
+  base_url: https://iwakero.com
+  auth_endpoint: api/auth
+
+site_url: https://iwakero.com
+locale: ja
+media_folder: public/images/posts
+public_folder: /images/posts
+
+collections:
+  - name: posts
+    label: 記事 (Posts)
+    folder: src/content/posts
+    create: true
+    slug: '{{year}}{{month}}{{day}}-{{hour}}{{minute}}'
+    sortable_fields: ['date', 'title']
+    summary: '{{title}} ({{date}})'
+    fields:
+      - { label: タイトル, name: title, widget: string, required: true }
+      - { label: 公開日時, name: date, widget: datetime, required: true }
+      - { label: 下書き, name: draft, widget: boolean, default: true, required: false }
+      - { label: タグ, name: tags, widget: list, required: false, default: [] }
+      - { label: 本文, name: body, widget: markdown }
+
+  - name: pages
+    label: 固定ページ (Pages)
+    files:
+      - name: about
+        label: About
+        file: src/content/pages/about.md
+        fields:
+          - { label: タイトル, name: title, widget: string, required: true }
+          - { label: 更新日時, name: date, widget: datetime, required: false }
+          - { label: 本文, name: body, widget: markdown }
