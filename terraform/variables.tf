@@ -35,5 +35,5 @@ variable "legacy_gcp_lb_ip" {
 variable "cutover_to_pages" {
   description = "Migration phase flag. false = Phase 1 (DNS points to legacy GCP LB for zero-downtime NS cutover). true = Phase 2 (DNS points to Cloudflare Pages + www 301 redirect)."
   type        = bool
-  default     = false
+  default     = true
 }
