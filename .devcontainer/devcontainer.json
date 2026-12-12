@@ -1,8 +1,0 @@
-{
-    "name": "hugo-ubuntu",
-    "image": "ubuntu:22.04",
-    "features": {
-        "ghcr.io/devcontainers/features/hugo:1": {},
-        "ghcr.io/devcontainers/features/go:1": {}
-    }
-}

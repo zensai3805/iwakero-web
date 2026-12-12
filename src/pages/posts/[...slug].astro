@@ -1,0 +1,56 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, getPublishedPosts, toTagSlug, type PostEntry } from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+interface Props {
+  post: PostEntry;
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth >= 1 && h.depth <= 3);
+---
+
+<BaseLayout title={post.data.title} description={post.data.description ?? post.data.title}>
+  <article>
+    <header class="article-header">
+      <h1>{post.data.title}</h1>
+      <div class="post-meta">
+        <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+        {post.data.tags.length > 0 && (
+          <span class="tags">
+            {post.data.tags.map((tag) => (
+              <a class="tag" href={`/tags/${toTagSlug(tag)}/`}>#{tag}</a>
+            ))}
+          </span>
+        )}
+      </div>
+    </header>
+
+    {tocHeadings.length > 0 && (
+      <details class="toc" open>
+        <summary>目次</summary>
+        <ul>
+          {tocHeadings.map((h) => (
+            <li style={`margin-left: ${(h.depth - 1) * 0.9}rem`}>
+              <a href={`#${h.slug}`}>{h.text}</a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>
