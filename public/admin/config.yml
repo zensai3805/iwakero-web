@@ -9,6 +9,15 @@ site_url: https://iwakero.com
 locale: ja
 media_folder: public/images/posts
 public_folder: /images/posts
+media_libraries:
+  default:
+    config:
+      transformations:
+        raster_image:
+          format: webp
+          quality: 85
+          width: 1600
+          height: 1600
 
 collections:
   - name: posts
