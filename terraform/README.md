@@ -29,7 +29,7 @@ export AWS_SECRET_ACCESS_KEY="<r2-secret-access-key>"
    ```
 
 ## Managed Resources
-- Cloudflare Zone (`iwakero.com`) and TLS/HTTPS settings (`strict`, `always_use_https`, TLS 1.2+)
+- Cloudflare Zone (`iwakero.com`) and Free-tier TLS/performance settings (`strict`, `always_use_https`, TLS 1.2/1.3, HTTP/3, Brotli, Early Hints, 0-RTT, HSTS)
 - DNS records (`iwakero.com` and `www.iwakero.com` proxied CNAME to Cloudflare Pages)
 - Cloudflare Pages project (`iwakero-web`) and custom domain (`iwakero.com`)
 - Zone Single Redirect (`www.iwakero.com` -> `https://iwakero.com`, 301)
