@@ -1,0 +1,228 @@
+name: Terraform
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'terraform/**'
+      - '.github/workflows/terraform.yml'
+  push:
+    branches:
+      - master
+    paths:
+      - 'terraform/**'
+      - '.github/workflows/terraform.yml'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Run terraform apply (default: false = plan only)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: terraform-iwakero-web
+  cancel-in-progress: false
+
+env:
+  TERRAFORM_VERSION: '1.17.3'
+  TERRAFORM_ZIP_SHA256: 'c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510'
+
+jobs:
+  validate:
+    name: Validate (no secrets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Terraform (SHA256 verified)
+        run: |
+          curl -fsSL -o /tmp/terraform.zip \
+            "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+          echo "${TERRAFORM_ZIP_SHA256}  /tmp/terraform.zip" | sha256sum -c -
+          unzip -o -q /tmp/terraform.zip -d /tmp/tf-bin
+          sudo install -m 0755 /tmp/tf-bin/terraform /usr/local/bin/terraform
+          rm -rf /tmp/terraform.zip /tmp/tf-bin
+          terraform version
+
+      - name: Terraform Format Check
+        run: terraform -chdir=terraform fmt -check -diff
+
+      - name: Terraform Init (backend=false, locked)
+        run: terraform -chdir=terraform init -backend=false -input=false
+
+      - name: Terraform Validate
+        run: terraform -chdir=terraform validate
+
+  plan:
+    name: Plan (sanitized summary)
+    needs: validate
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && inputs.apply == false)
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.TF_CLOUDFLARE_API_TOKEN }}
+      TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.TF_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_R2_SECRET_ACCESS_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TF_R2_BUCKET: ${{ secrets.TF_R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Terraform (SHA256 verified)
+        run: |
+          curl -fsSL -o /tmp/terraform.zip \
+            "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+          echo "${TERRAFORM_ZIP_SHA256}  /tmp/terraform.zip" | sha256sum -c -
+          unzip -o -q /tmp/terraform.zip -d /tmp/tf-bin
+          sudo install -m 0755 /tmp/tf-bin/terraform /usr/local/bin/terraform
+          rm -rf /tmp/terraform.zip /tmp/tf-bin
+
+      - name: Terraform Init (R2 backend, locked)
+        run: |
+          terraform -chdir=terraform init -input=false -no-color \
+            -backend-config="bucket=${TF_R2_BUCKET}" \
+            -backend-config="endpoints={s3=\"https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com\"}"
+
+      - name: Terraform Plan (sanitized)
+        run: |
+          set -euo pipefail
+          if ! terraform -chdir=terraform plan -input=false -no-color -out=tfplan >/tmp/plan.stdout 2>/tmp/plan.stderr; then
+            cat /tmp/plan.stderr >&2
+            exit 1
+          fi
+          terraform -chdir=terraform show -json tfplan > /tmp/tfplan.json
+          python3 - <<'PY' > /tmp/plan-summary.md
+          import json
+
+          with open("/tmp/tfplan.json") as f:
+              plan = json.load(f)
+
+          changes = plan.get("resource_changes") or []
+          counts = {"create": 0, "update": 0, "delete": 0, "replace": 0, "move": 0}
+          lines = []
+
+          for rc in changes:
+              actions = rc.get("change", {}).get("actions", [])
+              addr = rc.get("address", "")
+              prev = rc.get("previous_address")
+              moved = bool(prev and prev != addr)
+              if moved:
+                  counts["move"] += 1
+              if actions in (["no-op"], ["read"]):
+                  if moved:
+                      lines.append(f"- `move`: `{prev}` -> `{addr}`")
+                  continue
+              if actions in (["create", "delete"], ["delete", "create"]):
+                  counts["replace"] += 1
+                  label = "replace"
+              elif actions == ["create"]:
+                  counts["create"] += 1
+                  label = "create"
+              elif actions == ["update"]:
+                  counts["update"] += 1
+                  label = "update"
+              elif actions == ["delete"]:
+                  counts["delete"] += 1
+                  label = "delete"
+              else:
+                  label = "+".join(actions)
+              suffix = f" (moved from `{prev}`)" if moved else ""
+              lines.append(f"- `{label}`: `{addr}`{suffix}")
+
+          print("<!-- terraform-plan-summary -->")
+          print("### Terraform Plan Summary (sanitized)")
+          print(
+              f"- **Add**: {counts['create']} / **Change**: {counts['update']} / "
+              f"**Destroy**: {counts['delete']} / **Replace**: {counts['replace']} / "
+              f"**Move**: {counts['move']}"
+          )
+          if lines:
+              print("\n#### Target Resources")
+              print("\n".join(lines))
+          else:
+              print("\nNo infrastructure changes.")
+          PY
+          cat /tmp/plan-summary.md
+          rm -f terraform/tfplan /tmp/tfplan.json /tmp/plan.stdout /tmp/plan.stderr
+
+      - name: Comment sanitized plan summary on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('/tmp/plan-summary.md', 'utf8');
+            const marker = '<!-- terraform-plan-summary -->';
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+  apply:
+    name: Apply
+    needs: validate
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/master') ||
+      (github.event_name == 'workflow_dispatch' && inputs.apply == true)
+    environment: production
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.TF_CLOUDFLARE_API_TOKEN }}
+      TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.TF_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_R2_SECRET_ACCESS_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TF_R2_BUCKET: ${{ secrets.TF_R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Terraform (SHA256 verified)
+        run: |
+          curl -fsSL -o /tmp/terraform.zip \
+            "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+          echo "${TERRAFORM_ZIP_SHA256}  /tmp/terraform.zip" | sha256sum -c -
+          unzip -o -q /tmp/terraform.zip -d /tmp/tf-bin
+          sudo install -m 0755 /tmp/tf-bin/terraform /usr/local/bin/terraform
+          rm -rf /tmp/terraform.zip /tmp/tf-bin
+
+      - name: Terraform Init (R2 backend, locked)
+        run: |
+          terraform -chdir=terraform init -input=false -no-color \
+            -backend-config="bucket=${TF_R2_BUCKET}" \
+            -backend-config="endpoints={s3=\"https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com\"}"
+
+      - name: Terraform Apply
+        run: |
+          set -euo pipefail
+          if ! terraform -chdir=terraform apply -input=false -auto-approve -no-color >/tmp/apply.stdout 2>/tmp/apply.stderr; then
+            cat /tmp/apply.stderr >&2
+            exit 1
+          fi
+          grep -E "^Apply complete!" /tmp/apply.stdout || true
+          rm -f /tmp/apply.stdout /tmp/apply.stderr
