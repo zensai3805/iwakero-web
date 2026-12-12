@@ -4,12 +4,12 @@ output "zone_id" {
 }
 
 output "zone_status" {
-  description = "Cloudflare Zone status (pending until registrar NS is updated to Cloudflare)."
+  description = "Cloudflare Zone status."
   value       = cloudflare_zone.main.status
 }
 
 output "name_servers" {
-  description = "Cloudflare authoritative nameservers to configure at Squarespace Domains."
+  description = "Cloudflare authoritative nameservers."
   value       = cloudflare_zone.main.name_servers
 }
 
@@ -19,11 +19,6 @@ output "pages_project_name" {
 }
 
 output "pages_subdomain" {
-  description = "Default Cloudflare Pages subdomain for pre-cutover verification."
+  description = "Default Cloudflare Pages subdomain."
   value       = cloudflare_pages_project.site.subdomain
-}
-
-output "cutover_phase" {
-  description = "Current migration phase."
-  value       = var.cutover_to_pages ? "phase2-cloudflare-pages" : "phase1-legacy-gcp-lb"
 }
