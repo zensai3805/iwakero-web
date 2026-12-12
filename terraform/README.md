@@ -18,7 +18,7 @@ export AWS_SECRET_ACCESS_KEY="<r2-secret-access-key>"
    cp terraform/backend.hcl.example terraform/backend.hcl
    cp terraform/terraform.tfvars.example terraform/terraform.tfvars
    ```
-2. Edit `terraform/backend.hcl` and `terraform/terraform.tfvars` with your Cloudflare Account ID.
+2. Edit `terraform/backend.hcl` and `terraform/terraform.tfvars` with your Cloudflare Account ID and R2 bucket name.
 3. Initialize (do NOT use `-upgrade`):
    ```bash
    terraform -chdir=terraform init -backend-config=backend.hcl
@@ -28,11 +28,9 @@ export AWS_SECRET_ACCESS_KEY="<r2-secret-access-key>"
    terraform -chdir=terraform plan
    ```
 
-## Two-Phase Zero-Downtime Cutover
-1. **Phase 1 (`cutover_to_pages = false`)**:
-   - Creates Cloudflare Zone (`iwakero.com`), Cloudflare Pages project (`iwakero-web`), and DNS records pointing to the legacy GCP LB (`legacy_gcp_lb_ip`, DNS only).
-   - Deploy a test build to `iwakero-web.pages.dev` and verify site rendering.
-   - Update nameservers at Squarespace Domains to the `name_servers` output and wait until `zone_status` becomes `active`.
-2. **Phase 2 (`cutover_to_pages = true`)**:
-   - Set `cutover_to_pages = true` in `terraform/terraform.tfvars`, run `terraform plan`, and apply.
-   - Switches `iwakero.com` and `www.iwakero.com` to Cloudflare Pages (Proxied), attaches `iwakero.com` as a Pages custom domain, and enables the 301 redirect from `www.iwakero.com` to `https://iwakero.com`.
+## Managed Resources
+- Cloudflare Zone (`iwakero.com`) and TLS/HTTPS settings (`strict`, `always_use_https`, TLS 1.2+)
+- DNS records (`iwakero.com` and `www.iwakero.com` proxied CNAME to Cloudflare Pages)
+- Cloudflare Pages project (`iwakero-web`) and custom domain (`iwakero.com`)
+- Zone Single Redirect (`www.iwakero.com` -> `https://iwakero.com`, 301)
+- Account Bulk Redirects (`iwakero-web.pages.dev` -> `https://iwakero.com`, 301; PR previews kept active)

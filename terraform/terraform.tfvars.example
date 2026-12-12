@@ -1,6 +1,2 @@
-# Copy to terraform.tfvars (gitignored) and fill in your values.
+# Copy to terraform.tfvars (gitignored) and fill in your Cloudflare Account ID.
 cloudflare_account_id = "REPLACE_WITH_CLOUDFLARE_ACCOUNT_ID"
-
-# Phase 1: false (DNS points to legacy GCP LB IP for zero-downtime NS cutover)
-# Phase 2: true  (DNS switches to Cloudflare Pages + www -> apex 301 redirect)
-cutover_to_pages = true
