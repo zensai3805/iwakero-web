@@ -20,3 +20,9 @@ variable "pages_production_branch" {
   type        = string
   default     = "master"
 }
+
+variable "admin_allowed_email" {
+  description = "Email address allowed to access https://<zone_name>/admin via Cloudflare Access."
+  type        = string
+  sensitive   = true
+}

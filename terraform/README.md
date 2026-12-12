@@ -34,3 +34,4 @@ export AWS_SECRET_ACCESS_KEY="<r2-secret-access-key>"
 - Cloudflare Pages project (`iwakero-web`) and custom domain (`iwakero.com`)
 - Zone Single Redirect (`www.iwakero.com` -> `https://iwakero.com`, 301)
 - Account Bulk Redirects (`iwakero-web.pages.dev` -> `https://iwakero.com`, 301; PR previews kept active)
+- Cloudflare Zero Trust Access (`iwakero.com/admin` restricted to `admin_allowed_email`)
