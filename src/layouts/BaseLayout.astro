@@ -1,0 +1,54 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description = 'iwakero blog' } = Astro.props;
+const pageTitle = title ? `${title} | iwakero.com` : 'iwakero.com';
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.ico" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="iwakero.com RSS"
+      href="/index.xml"
+    />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <div class="container">
+      <header class="site-header">
+        <a class="site-title" href="/">iwakero.com</a>
+        <nav class="site-nav">
+          <a href="/posts/">Posts</a>
+          <a href="/tags/">Tags</a>
+          <a href="/about/">About</a>
+          <a href="/index.xml">RSS</a>
+        </nav>
+      </header>
+
+      <main>
+        <slot />
+      </main>
+
+      <footer class="site-footer">
+        <span>© Ryosei.iwai</span>
+        <span>
+          <a href="https://github.com/zensai3805" rel="noopener noreferrer" target="_blank">GitHub</a>
+          {' · '}
+          <a href="https://twitter.com/zensai3805" rel="noopener noreferrer" target="_blank">X / Twitter</a>
+        </span>
+      </footer>
+    </div>
+  </body>
+</html>
