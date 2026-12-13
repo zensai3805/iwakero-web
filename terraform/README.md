@@ -35,3 +35,10 @@ export AWS_SECRET_ACCESS_KEY="<r2-secret-access-key>"
 - Zone Single Redirect (`www.iwakero.com` -> `https://iwakero.com`, 301)
 - Account Bulk Redirects (`iwakero-web.pages.dev` -> `https://iwakero.com`, 301; PR previews kept active)
 - Cloudflare Zero Trust Access (`iwakero.com/admin` restricted to `admin_allowed_email`)
+
+## GitHub Actions Least-Privilege Secrets
+- **Repository secrets** (used on PR `plan`):
+  - `TF_CLOUDFLARE_PLAN_TOKEN` (Read-only Cloudflare token for `plan`)
+  - `CLOUDFLARE_ACCOUNT_ID`, `TF_ADMIN_ALLOWED_EMAIL`, `TF_R2_BUCKET`, `TF_R2_ACCESS_KEY_ID`, `TF_R2_SECRET_ACCESS_KEY`
+- **`production` Environment secrets** (protected by Required Reviewers; used on `apply` only):
+  - `TF_CLOUDFLARE_APPLY_TOKEN` (Write-capable Cloudflare token for `apply`)
