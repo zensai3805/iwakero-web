@@ -13,8 +13,8 @@
   --link-underline: rgba(166, 75, 42, 0.36);
   --accent-soft: #f7efe9;
 
-  --font-sans: 'Plus Jakarta Sans', 'Zen Kaku Gothic New', -apple-system, BlinkMacSystemFont,
-    'Hiragino Sans', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'IBM Plex Sans JP', -apple-system, BlinkMacSystemFont,
+    'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -215,7 +215,7 @@ summary:focus-visible {
 
 .post-link {
   display: inline-block;
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: 0.005em;
@@ -339,7 +339,7 @@ summary:focus-visible {
 /* Prose — compact rhythm, refined medium headings, brick links */
 
 .prose {
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.68;
   letter-spacing: 0.015em;
   color: var(--fg);
