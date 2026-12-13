@@ -31,7 +31,6 @@ collections:
       - { label: タイトル, name: title, widget: string, required: true }
       - { label: 公開日時, name: date, widget: datetime, required: true }
       - { label: 下書き, name: draft, widget: boolean, default: true, required: false }
-      - { label: タグ, name: tags, widget: list, required: false, default: [] }
       - { label: 本文, name: body, widget: markdown }
 
   - name: pages

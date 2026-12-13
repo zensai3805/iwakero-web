@@ -1,29 +1,15 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, getPublishedPosts, toTagSlug } from '../../utils/posts';
+import PostList from '../../components/PostList.astro';
+import { getPublishedPosts } from '../../utils/posts';
 
 const posts = await getPublishedPosts();
 ---
 
 <BaseLayout title="Posts">
-  <h1>Posts</h1>
-  <ul class="post-list">
-    {posts.map((post) => (
-      <li class="post-item">
-        <div class="post-meta">
-          <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-        </div>
-        <a class="post-link" href={`/posts/${post.id}/`}>
-          {post.data.title}
-        </a>
-        {post.data.tags.length > 0 && (
-          <div class="tags">
-            {post.data.tags.map((tag) => (
-              <a class="tag" href={`/tags/${toTagSlug(tag)}/`}>#{tag}</a>
-            ))}
-          </div>
-        )}
-      </li>
-    ))}
-  </ul>
+  <header class="page-header">
+    <h1>Posts</h1>
+    <span class="page-count">{posts.length} posts</span>
+  </header>
+  <PostList posts={posts} />
 </BaseLayout>
