@@ -1,39 +1,39 @@
 ---
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, getPublishedPosts, toTagSlug, type PostEntry } from '../../utils/posts';
+import { formatDotDate, getPublishedPosts, type PostEntry } from '../../utils/posts';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
-  return posts.map((post) => ({
+  return posts.map((post, index) => ({
     params: { slug: post.id },
-    props: { post },
+    props: {
+      post,
+      newerPost: index > 0 ? posts[index - 1] : null,
+      olderPost: index < posts.length - 1 ? posts[index + 1] : null,
+    },
   }));
 }
 
 interface Props {
   post: PostEntry;
+  newerPost: PostEntry | null;
+  olderPost: PostEntry | null;
 }
 
-const { post } = Astro.props;
+const { post, newerPost, olderPost } = Astro.props;
 const { Content, headings } = await render(post);
 const tocHeadings = headings.filter((h) => h.depth >= 1 && h.depth <= 3);
+const minDepth = tocHeadings.length > 0 ? Math.min(...tocHeadings.map((h) => h.depth)) : 1;
 ---
 
 <BaseLayout title={post.data.title} description={post.data.description ?? post.data.title}>
   <article>
     <header class="article-header">
+      <time class="article-date" datetime={post.data.date.toISOString()}>
+        {formatDotDate(post.data.date)}
+      </time>
       <h1>{post.data.title}</h1>
-      <div class="post-meta">
-        <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-        {post.data.tags.length > 0 && (
-          <span class="tags">
-            {post.data.tags.map((tag) => (
-              <a class="tag" href={`/tags/${toTagSlug(tag)}/`}>#{tag}</a>
-            ))}
-          </span>
-        )}
-      </div>
     </header>
 
     {tocHeadings.length > 0 && (
@@ -41,7 +41,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 1 && h.depth <= 3);
         <summary>目次</summary>
         <ul>
           {tocHeadings.map((h) => (
-            <li style={`margin-left: ${(h.depth - 1) * 0.9}rem`}>
+            <li style={`--depth: ${h.depth - minDepth + 1}`}>
               <a href={`#${h.slug}`}>{h.text}</a>
             </li>
           ))}
@@ -52,5 +52,26 @@ const tocHeadings = headings.filter((h) => h.depth >= 1 && h.depth <= 3);
     <div class="prose">
       <Content />
     </div>
+
+    {(olderPost || newerPost) && (
+      <nav class="article-nav" aria-label="Post navigation">
+        {olderPost ? (
+          <a class="article-nav-item prev" href={`/posts/${olderPost.id}/`}>
+            <span class="article-nav-label">← Previous</span>
+            <span class="article-nav-title">{olderPost.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )}
+        {newerPost ? (
+          <a class="article-nav-item next" href={`/posts/${newerPost.id}/`}>
+            <span class="article-nav-label">Next →</span>
+            <span class="article-nav-title">{newerPost.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )}
+      </nav>
+    )}
   </article>
 </BaseLayout>
