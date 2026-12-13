@@ -11,6 +11,9 @@
   --accent: #33312e;
   --accent-underline: rgba(51, 49, 46, 0.32);
   --accent-soft: #f2efe9;
+  --link: #0d6b7a;
+  --link-hover: #084f5b;
+  --link-underline: rgba(13, 107, 122, 0.34);
 
   --font-sans: 'Plus Jakarta Sans', 'Zen Kaku Gothic New', -apple-system, BlinkMacSystemFont,
     'Hiragino Sans', sans-serif;
@@ -345,8 +348,8 @@ summary:focus-visible {
 
 .prose {
   font-size: 0.96875rem;
-  line-height: 2;
-  letter-spacing: 0.03em;
+  line-height: 1.76;
+  letter-spacing: 0.02em;
   color: var(--fg);
   text-wrap: pretty;
 }
@@ -360,7 +363,7 @@ summary:focus-visible {
 }
 
 .prose p {
-  margin: 1.45em 0;
+  margin: 1.15em 0;
 }
 
 .prose strong {
@@ -379,58 +382,59 @@ summary:focus-visible {
 }
 
 .prose h1 {
-  margin: 3rem 0 0.95rem;
+  margin: 2.5rem 0 0.8rem;
   font-size: 1.28rem;
   font-weight: 700;
-  line-height: 1.45;
+  line-height: 1.42;
   letter-spacing: 0.005em;
 }
 
 .prose h2 {
-  margin: 2.75rem 0 0.85rem;
+  margin: 2.25rem 0 0.75rem;
   font-size: 1.12rem;
   font-weight: 700;
-  line-height: 1.5;
-  padding-bottom: 0.45rem;
+  line-height: 1.45;
+  padding-bottom: 0.4rem;
   border-bottom: 1px solid var(--border);
 }
 
 .prose h3 {
-  margin: 2.15rem 0 0.65rem;
+  margin: 1.85rem 0 0.55rem;
   font-size: 1rem;
   font-weight: 700;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .prose h4 {
-  margin: 1.75rem 0 0.5rem;
+  margin: 1.5rem 0 0.45rem;
   font-size: 0.94rem;
   font-weight: 500;
-  line-height: 1.6;
+  line-height: 1.55;
   color: var(--fg-secondary);
 }
 
 .prose a {
-  color: var(--fg-strong);
+  color: var(--link);
   text-decoration: underline;
-  text-decoration-color: var(--accent-underline);
-  text-underline-offset: 4px;
+  text-decoration-color: var(--link-underline);
+  text-underline-offset: 3px;
   text-decoration-thickness: 1px;
   overflow-wrap: anywhere;
 }
 
 .prose a:hover {
-  text-decoration-color: var(--fg-strong);
+  color: var(--link-hover);
+  text-decoration-color: var(--link-hover);
 }
 
 .prose ul,
 .prose ol {
-  margin: 1.35em 0;
+  margin: 1.1em 0;
   padding-left: 1.4rem;
 }
 
 .prose li {
-  margin: 0.45em 0;
+  margin: 0.32em 0;
 }
 
 .prose li::marker {
@@ -439,16 +443,16 @@ summary:focus-visible {
 
 .prose li > ul,
 .prose li > ol {
-  margin: 0.35em 0;
+  margin: 0.25em 0;
 }
 
 .prose blockquote {
-  margin: 1.75rem 0;
-  padding: 0.2rem 0 0.2rem 1.2rem;
+  margin: 1.4rem 0;
+  padding: 0.15rem 0 0.15rem 1.15rem;
   border-left: 2px solid var(--border-strong);
   color: var(--fg-secondary);
   font-size: 0.91rem;
-  line-height: 1.85;
+  line-height: 1.72;
   overflow-wrap: anywhere;
 }
 
