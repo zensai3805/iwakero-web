@@ -8,6 +8,13 @@ interface Props {
 
 const { title, description = 'iwakero blog' } = Astro.props;
 const pageTitle = title ? `${title} | iwakero.com` : 'iwakero.com';
+const pathname = Astro.url.pathname;
+
+const navItems = [
+  { href: '/posts/', label: 'Posts', isActive: pathname.startsWith('/posts/') },
+  { href: '/about/', label: 'About', isActive: pathname.startsWith('/about/') },
+  { href: '/index.xml', label: 'RSS', isActive: false },
+];
 ---
 
 <!doctype html>
@@ -15,8 +22,15 @@ const pageTitle = title ? `${title} | iwakero.com` : 'iwakero.com';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+    />
     <link
       rel="alternate"
       type="application/rss+xml"
@@ -28,12 +42,15 @@ const pageTitle = title ? `${title} | iwakero.com` : 'iwakero.com';
   <body>
     <div class="container">
       <header class="site-header">
-        <a class="site-title" href="/">iwakero.com</a>
-        <nav class="site-nav">
-          <a href="/posts/">Posts</a>
-          <a href="/tags/">Tags</a>
-          <a href="/about/">About</a>
-          <a href="/index.xml">RSS</a>
+        <a class="site-title" href="/" aria-current={pathname === '/' ? 'page' : undefined}>
+          iwakero.com
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          {navItems.map((item) => (
+            <a href={item.href} aria-current={item.isActive ? 'page' : undefined}>
+              {item.label}
+            </a>
+          ))}
         </nav>
       </header>
 
@@ -43,10 +60,10 @@ const pageTitle = title ? `${title} | iwakero.com` : 'iwakero.com';
 
       <footer class="site-footer">
         <span>© Ryosei.iwai</span>
-        <span>
+        <span class="footer-links">
           <a href="https://github.com/zensai3805" rel="noopener noreferrer" target="_blank">GitHub</a>
-          {' · '}
-          <a href="https://twitter.com/zensai3805" rel="noopener noreferrer" target="_blank">X / Twitter</a>
+          <span class="footer-sep" aria-hidden="true">/</span>
+          <a href="https://twitter.com/zensai3805" rel="noopener noreferrer" target="_blank">X</a>
         </span>
       </footer>
     </div>
