@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { extractExcerpt } from '../../utils/excerpt';
 import { formatDotDate, getPublishedPosts, type PostEntry } from '../../utils/posts';
 
 export async function getStaticPaths() {
@@ -25,9 +26,17 @@ const { post, newerPost, olderPost } = Astro.props;
 const { Content, headings } = await render(post);
 const tocHeadings = headings.filter((h) => h.depth >= 1 && h.depth <= 3);
 const minDepth = tocHeadings.length > 0 ? Math.min(...tocHeadings.map((h) => h.depth)) : 1;
+const description =
+  post.data.description ?? (extractExcerpt(post.body ?? '', 140) || post.data.title);
+const ogImage = `/og/posts/${post.id}.png`;
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description ?? post.data.title}>
+<BaseLayout
+  title={post.data.title}
+  description={description}
+  ogType="article"
+  ogImage={ogImage}
+>
   <article>
     <header class="article-header">
       <time class="article-date" datetime={post.data.date.toISOString()}>
