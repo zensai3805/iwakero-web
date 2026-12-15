@@ -4,11 +4,22 @@ import '../styles/global.css';
 interface Props {
   title?: string;
   description?: string;
+  ogType?: 'website' | 'article';
+  ogImage?: string;
 }
 
-const { title, description = 'iwakero blog' } = Astro.props;
+const {
+  title,
+  description = 'iwakero blog',
+  ogType = 'website',
+  ogImage,
+} = Astro.props;
 const pageTitle = title ? `${title} | iwakero.com` : 'iwakero.com';
+const ogTitle = title ?? 'iwakero.com';
 const pathname = Astro.url.pathname;
+const siteOrigin = Astro.site ?? Astro.url;
+const canonicalUrl = new URL(pathname, siteOrigin).toString();
+const ogImageUrl = ogImage ? new URL(ogImage, siteOrigin).toString() : undefined;
 
 const navItems = [
   { href: '/posts/', label: 'Posts', isActive: pathname.startsWith('/posts/') },
@@ -24,6 +35,24 @@ const navItems = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:site_name" content="iwakero.com" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    {ogImageUrl && (
+      <>
+        <meta property="og:image" content={ogImageUrl} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={ogTitle} />
+      </>
+    )}
+    <meta name="twitter:card" content={ogImageUrl ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={description} />
+    {ogImageUrl && <meta name="twitter:image" content={ogImageUrl} />}
     <link rel="icon" href="/favicon.ico" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
