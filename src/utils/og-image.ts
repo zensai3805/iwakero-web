@@ -31,7 +31,7 @@ const EXCERPT_COLOR = '#5c5852';
 const SITE_COLOR = '#5c5852';
 
 const AVATAR_SIZE = 32;
-const FOOTER_CENTER_Y = OG_HEIGHT - 74;
+const MAX_FOOTER_CENTER_Y = OG_HEIGHT - 84;
 
 export function escapePangoMarkup(text: string): string {
   return text
@@ -95,7 +95,7 @@ export interface PostOgOptions {
 export async function generatePostOgImage(options: PostOgOptions): Promise<Buffer> {
   const siteName = options.siteName ?? 'iwakero.com';
   const title = truncateText(options.title.trim(), 90);
-  const excerpt = options.excerpt ? truncateText(options.excerpt.trim(), 110) : '';
+  const excerpt = options.excerpt ? truncateText(options.excerpt.trim(), 145) : '';
 
   const bgFrameSvg = Buffer.from(`<svg width="${OG_WIDTH}" height="${OG_HEIGHT}" xmlns="http://www.w3.org/2000/svg">
     <rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="#ffffff"/>
@@ -120,16 +120,18 @@ export async function generatePostOgImage(options: PostOgOptions): Promise<Buffe
     .toBuffer({ resolveWithObject: true });
 
   const titleHeight = titleBlock.info.height;
-  const titleTop = titleHeight <= 75 ? 140 : titleHeight <= 145 ? 112 : 94;
+  const titleTop = titleHeight <= 75 ? 148 : titleHeight <= 145 ? 116 : 96;
   const titleLeft = Math.round((OG_WIDTH - titleBlock.info.width) / 2);
 
   const composites: sharp.OverlayOptions[] = [
     { input: titleBlock.data, left: titleLeft, top: titleTop },
   ];
 
+  let contentBottom = titleTop + titleHeight;
+
   if (excerpt) {
-    const excerptTop = titleTop + titleHeight + 48;
-    const footerSafeTop = FOOTER_CENTER_Y - AVATAR_SIZE / 2 - 36;
+    const excerptTop = titleTop + titleHeight + 44;
+    const footerSafeTop = MAX_FOOTER_CENTER_Y - AVATAR_SIZE / 2 - 44;
     const maxExcerptHeight = Math.floor(footerSafeTop - excerptTop);
 
     if (maxExcerptHeight > 40) {
@@ -174,14 +176,16 @@ export async function generatePostOgImage(options: PostOgOptions): Promise<Buffe
         top: excerptTop,
       });
 
+      contentBottom = excerptTop + renderedHeight;
+
       // Gently fade the bottom of multi-line excerpts into white
       if (!isSingleLine) {
-        const fadeHeight = Math.min(76, Math.round(renderedHeight * 0.65));
+        const fadeHeight = Math.min(84, Math.round(renderedHeight * 0.6));
         const fadeWidth = excerptWidth + 20;
         const fadeSvg = Buffer.from(`<svg width="${fadeWidth}" height="${fadeHeight}" xmlns="http://www.w3.org/2000/svg">
           <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.92"/>
           </linearGradient></defs>
           <rect width="${fadeWidth}" height="${fadeHeight}" fill="url(#fade)"/>
         </svg>`);
@@ -189,7 +193,7 @@ export async function generatePostOgImage(options: PostOgOptions): Promise<Buffe
         composites.push({
           input: fadeSvg,
           left: Math.round((OG_WIDTH - fadeWidth) / 2),
-          top: excerptTop + Math.max(0, renderedHeight - fadeHeight + 10),
+          top: excerptTop + Math.max(0, renderedHeight - fadeHeight + 8),
         });
       }
     }
@@ -213,18 +217,22 @@ export async function generatePostOgImage(options: PostOgOptions): Promise<Buffe
   const gap = 12;
   const footerWidth = (avatar ? AVATAR_SIZE + gap : 0) + siteLabel.info.width;
   const footerLeft = Math.round((OG_WIDTH - footerWidth) / 2);
+  const footerCenterY = Math.min(
+    MAX_FOOTER_CENTER_Y,
+    Math.max(contentBottom + 64, 440),
+  );
 
   if (avatar) {
     composites.push({
       input: avatar,
       left: footerLeft,
-      top: Math.round(FOOTER_CENTER_Y - AVATAR_SIZE / 2),
+      top: Math.round(footerCenterY - AVATAR_SIZE / 2),
     });
   }
   composites.push({
     input: siteLabel.data,
     left: footerLeft + (avatar ? AVATAR_SIZE + gap : 0),
-    top: Math.round(FOOTER_CENTER_Y - siteLabel.info.height / 2),
+    top: Math.round(footerCenterY - siteLabel.info.height / 2),
   });
 
   return sharp(bgFrameSvg)

@@ -17,7 +17,7 @@ interface Props {
 
 export const GET: APIRoute<Props> = async ({ props }) => {
   const { post } = props;
-  const excerpt = extractExcerpt(post.body ?? '', 105) || post.data.description || '';
+  const excerpt = extractExcerpt(post.body ?? '', 145) || post.data.description || '';
   const png = await generatePostOgImage({
     title: post.data.title,
     excerpt,
